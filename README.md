@@ -88,3 +88,12 @@ Verified in Dolphin (virtual GC pad, reading the game's own input state): **game
 detect the pad and present it as a TaTaCon. The shared hook used by games 2-5 is byte-identical in all four
 games but has not been exercised with input yet. Nothing was tested on real hardware or with real DK Bongos.
 Details in `docs/TESTING.md`. Nunchuk gameplay support is not implemented (no game uses the Nunchuk for hits).
+
+Copyright (c) 2026 quatric
+
+
+---
+
+## Contact
+
+- Discord: https://discord.gg/GDsUqK498S
