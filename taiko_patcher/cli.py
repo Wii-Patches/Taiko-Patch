@@ -7,9 +7,11 @@ from .patcher import PatchError, identify
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="taiko-patcher",
-                                 description="Add GameCube pad / DK Bongo / better Classic Controller support to "
-                                             "the five Taiko no Tatsujin Wii games.")
+    ap = argparse.ArgumentParser(
+        prog="taiko-patcher",
+        description="Add GameCube pad / DK Bongo / better Classic Controller support to "
+        "the five Taiko no Tatsujin Wii games.",
+    )
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -39,8 +41,11 @@ def main(argv=None):
             print(f"{args.input}: kind={kind_of(args.input)} (info needs a DOL or an extracted folder)")
             return 1
         g = identify(data)
-        print(f"{args.input}: {g.title} [{g.id6}] (profile {g.key}, family {g.family or '-'})" if g
-              else f"{args.input}: unknown DOL")
+        print(
+            f"{args.input}: {g.title} [{g.id6}] (profile {g.key}, family {g.family or '-'})"
+            if g
+            else f"{args.input}: unknown DOL"
+        )
         return 0 if g else 1
 
     flags = None
@@ -51,8 +56,9 @@ def main(argv=None):
         if args.clap:
             flags |= 2
     try:
-        out = patch_any(args.input, args.output, game_key=args.game, gc=not args.no_gc,
-                        classic=not args.no_classic, flags=flags)
+        out = patch_any(
+            args.input, args.output, game_key=args.game, gc=not args.no_gc, classic=not args.no_classic, flags=flags
+        )
     except PatchError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

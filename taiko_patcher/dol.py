@@ -1,4 +1,5 @@
 """Minimal GameCube/Wii DOL reader/writer (text/data sections, address translation, patching)."""
+
 import struct
 
 HEADER_SIZE = 0x100
@@ -37,7 +38,7 @@ class Dol:
         o = self.v2o(addr)
         if o is None or self.v2o(addr + n - 1) is None:
             raise DolError(f"address {addr:#010x}+{n} is not inside a DOL section")
-        return bytes(self.data[o:o + n])
+        return bytes(self.data[o : o + n])
 
     def u32(self, addr: int) -> int:
         return struct.unpack(">I", self.read(addr, 4))[0]
@@ -46,7 +47,7 @@ class Dol:
         o = self.v2o(addr)
         if o is None or self.v2o(addr + len(blob) - 1) is None:
             raise DolError(f"address {addr:#010x}+{len(blob)} is not inside a DOL section")
-        self.data[o:o + len(blob)] = blob
+        self.data[o : o + len(blob)] = blob
 
     def write_u32(self, addr: int, v: int):
         self.write(addr, struct.pack(">I", v & 0xFFFFFFFF))

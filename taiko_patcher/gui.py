@@ -4,6 +4,7 @@
 Disc images are replaced in place (USB loaders key off the file's name and folder); the untouched original is
 kept alongside as <name>.bak. A bare .dol or an extracted folder is patched the same way (.bak / .orig).
 """
+
 import os
 import queue
 import shutil
@@ -22,14 +23,16 @@ from taiko_patcher.patcher import FLAG_CLAP, FLAG_CSTICK, FLAG_STICK, PatchError
 
 try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
+
     HAVE_DND = True
-except ImportError:                                    # fall back to click-to-browse
+except ImportError:  # fall back to click-to-browse
     HAVE_DND = False
 
-try:                                                   # anonymous crash reports (README: Crash reports)
+try:  # anonymous crash reports (README: Crash reports)
     import crash_report
-    crash_report.install('Taiko-Patch')
-except Exception:                                      # optional: never a reason not to start
+
+    crash_report.install("Taiko-Patch")
+except Exception:  # optional: never a reason not to start
     pass
 
 
@@ -49,8 +52,12 @@ def run_patch(path, log, done, gc=True, classic=True, stick=True, clap=True):
         kind = kind_of(path)
         if kind == "image":
             if not find_wit():
-                raise PatchError("wit (Wiimms ISO Tool) not found: install it from https://wit.wiimm.de/ and put it on PATH")
-            staged = os.path.join(os.path.dirname(os.path.abspath(path)), ".taiko-patcher-staged" + os.path.splitext(path)[1])
+                raise PatchError(
+                    "wit (Wiimms ISO Tool) not found: install it from https://wit.wiimm.de/ and put it on PATH"
+                )
+            staged = os.path.join(
+                os.path.dirname(os.path.abspath(path)), ".taiko-patcher-staged" + os.path.splitext(path)[1]
+            )
             try:
                 patch_any(path, staged, gc=gc, classic=classic, flags=flags, log=log)
                 backup = path + ".bak"
@@ -75,7 +82,7 @@ def run_patch(path, log, done, gc=True, classic=True, stick=True, clap=True):
             out = patch_any(path, None, gc=gc, classic=classic, flags=flags, log=log)
         log("done: patched in place, %s" % os.path.basename(out))
         done(True, out)
-    except Exception as e:                              # shown to the user, never swallowed
+    except Exception as e:  # shown to the user, never swallowed
         log("ERROR: %s" % e)
         done(False, str(e))
 
@@ -92,15 +99,18 @@ class App(BASE):
         self.msgq = queue.Queue()
         self.busy = False
 
-        try:                                             # the game logo above the drop zone
+        try:  # the game logo above the drop zone
             img = tk.PhotoImage(file=asset("logo.png"))
             self.logo = img.subsample(max(1, round(img.width() / 190)))
             tk.Label(self, image=self.logo).pack(pady=(10, 0))
         except Exception:
             pass
 
-        hint = ("Drop a .wbfs / .iso here\n(or a main.dol / extracted game folder)\n\n(or click to choose one)"
-                if HAVE_DND else "Click to choose a .wbfs or .iso")
+        hint = (
+            "Drop a .wbfs / .iso here\n(or a main.dol / extracted game folder)\n\n(or click to choose one)"
+            if HAVE_DND
+            else "Click to choose a .wbfs or .iso"
+        )
         self.drop = tk.Label(self, text=hint, relief="ridge", bd=2, padx=10, pady=24, cursor="hand2")
         self.drop.pack(fill="x", padx=10, pady=10)
         self.drop.bind("<Button-1>", lambda e: self.pick())
@@ -117,24 +127,31 @@ class App(BASE):
         self.clap = tk.BooleanVar(value=False)
         tk.Checkbutton(opts, text="    DK Bongo clap also = ka", variable=self.clap).pack(anchor="w")
         self.classic = tk.BooleanVar(value=True)
-        tk.Checkbutton(opts, text="Classic Controller: ZL / ZR also hit ka (Taiko Wii 1)", variable=self.classic).pack(anchor="w")
+        tk.Checkbutton(opts, text="Classic Controller: ZL / ZR also hit ka (Taiko Wii 1)", variable=self.classic).pack(
+            anchor="w"
+        )
 
-        tk.Label(self, text="Supports all five Taiko no Tatsujin Wii games. The original is kept alongside as <name>.bak",
-                 fg="#666").pack(pady=(6, 0))
+        tk.Label(
+            self,
+            text="Supports all five Taiko no Tatsujin Wii games. The original is kept alongside as <name>.bak",
+            fg="#666",
+        ).pack(pady=(6, 0))
         self.log = tk.Text(self, height=12, state="disabled", wrap="word")
         self.log.pack(fill="both", expand=True, padx=10, pady=10)
         self.after(100, self.poll_queue)
 
     def on_drop(self, event):
-        paths = self.tk.splitlist(event.data)           # handles {braced paths with spaces}
+        paths = self.tk.splitlist(event.data)  # handles {braced paths with spaces}
         if paths:
             self.start(paths[0])
 
     def pick(self):
         if self.busy:
             return
-        p = filedialog.askopenfilename(title="Select disc image or main.dol",
-                                       filetypes=[("Wii disc image / DOL", "*.wbfs *.iso *.dol"), ("All files", "*")])
+        p = filedialog.askopenfilename(
+            title="Select disc image or main.dol",
+            filetypes=[("Wii disc image / DOL", "*.wbfs *.iso *.dol"), ("All files", "*")],
+        )
         if p:
             self.start(p)
 
@@ -154,8 +171,9 @@ class App(BASE):
                     ok, msg = payload
                     self.busy = False
                     self.drop.configure(state="normal")
-                    (messagebox.showinfo if ok else messagebox.showerror)("Done" if ok else "Patch failed",
-                                                                           "Patched in place:\n%s" % msg if ok else msg)
+                    (messagebox.showinfo if ok else messagebox.showerror)(
+                        "Done" if ok else "Patch failed", "Patched in place:\n%s" % msg if ok else msg
+                    )
         except queue.Empty:
             pass
         self.after(100, self.poll_queue)
@@ -171,9 +189,19 @@ class App(BASE):
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
-        threading.Thread(target=run_patch, daemon=True, args=(
-            path, lambda t: self.msgq.put(("log", t)), lambda ok, m: self.msgq.put(("done", (ok, m))),
-            self.gc.get(), self.classic.get(), self.stick.get(), self.clap.get())).start()
+        threading.Thread(
+            target=run_patch,
+            daemon=True,
+            args=(
+                path,
+                lambda t: self.msgq.put(("log", t)),
+                lambda ok, m: self.msgq.put(("done", (ok, m))),
+                self.gc.get(),
+                self.classic.get(),
+                self.stick.get(),
+                self.clap.get(),
+            ),
+        ).start()
 
 
 def main():

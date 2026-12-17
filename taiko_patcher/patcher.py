@@ -1,4 +1,5 @@
 """Applies the generic payload + per-game hooks to a main.dol."""
+
 import hashlib
 import struct
 from importlib import resources
@@ -12,8 +13,20 @@ class PatchError(Exception):
     pass
 
 
-CFG_FIELDS = ["magic", "tk_cl", "tk_rl", "tk_cr", "tk_rr", "core_start", "core_cancel", "flags",
-              "stick_thresh", "clap_thresh", "obj_drum", "obj_core"]
+CFG_FIELDS = [
+    "magic",
+    "tk_cl",
+    "tk_rl",
+    "tk_cr",
+    "tk_rr",
+    "core_start",
+    "core_cancel",
+    "flags",
+    "stick_thresh",
+    "clap_thresh",
+    "obj_drum",
+    "obj_core",
+]
 
 FLAG_STICK, FLAG_CLAP, FLAG_CSTICK = 1, 2, 4
 
@@ -35,6 +48,7 @@ def sha1(data: bytes) -> str:
 def identify(dol_bytes: bytes):
     """Return the Game whose main.dol this is (by SHA-1), or None."""
     from .games import GAMES
+
     h = sha1(dol_bytes)
     for g in GAMES.values():
         if g.dol_sha1 == h:
@@ -45,18 +59,21 @@ def identify(dol_bytes: bytes):
 def _check(dol: Dol, game: Game, name: str, site):
     got = dol.u32(site.addr)
     if got != site.expect:
-        raise PatchError(f"{game.key}: {name} @ {site.addr:#010x} is {got:#010x}, expected {site.expect:#010x} "
-                         "(wrong game version / already patched?)")
+        raise PatchError(
+            f"{game.key}: {name} @ {site.addr:#010x} is {got:#010x}, expected {site.expect:#010x} "
+            "(wrong game version / already patched?)"
+        )
 
 
 class Plan:
     """What a patch consists of, independent of where it is applied (DOL file, Gecko code, Riivolution)."""
+
     def __init__(self, base, payload, static_len, writes, tables):
-        self.base = base                # payload address
-        self.payload = payload          # full payload image (code + config + zeroed runtime state)
-        self.static_len = static_len    # bytes of payload that are code/config; the rest is runtime state
-        self.writes = writes            # [(addr, u32)] hook words in the game's own code
-        self.tables = tables            # [(addr, u32)] Classic Controller layout words
+        self.base = base  # payload address
+        self.payload = payload  # full payload image (code + config + zeroed runtime state)
+        self.static_len = static_len  # bytes of payload that are code/config; the rest is runtime state
+        self.writes = writes  # [(addr, u32)] hook words in the game's own code
+        self.tables = tables  # [(addr, u32)] Classic Controller layout words
 
 
 def make_plan(game: Game, gc=True, classic=True, flags=None, probe_expect=True):
@@ -68,17 +85,23 @@ def make_plan(game: Game, gc=True, classic=True, flags=None, probe_expect=True):
 
     def poke(sym, word):
         o = syms[sym] - base
-        out[o:o + 4] = struct.pack(">I", word)
+        out[o : o + 4] = struct.pack(">I", word)
 
     writes, tables = [], []
     if gc:
-        cfg = dict(magic=0x544B5054, flags=FLAG_STICK | FLAG_CSTICK, stick_thresh=48,
-                   clap_thresh=0x50, obj_drum=game.obj_drum, obj_core=game.obj_core)
+        cfg = dict(
+            magic=0x544B5054,
+            flags=FLAG_STICK | FLAG_CSTICK,
+            stick_thresh=48,
+            clap_thresh=0x50,
+            obj_drum=game.obj_drum,
+            obj_core=game.obj_core,
+        )
         cfg.update(game.cfg)
         if flags is not None:
             cfg["flags"] = flags
         o = syms["tp_cfg"] - base
-        out[o:o + 4 * len(CFG_FIELDS)] = struct.pack(">%dI" % len(CFG_FIELDS), *[cfg[k] for k in CFG_FIELDS])
+        out[o : o + 4 * len(CFG_FIELDS)] = struct.pack(">%dI" % len(CFG_FIELDS), *[cfg[k] for k in CFG_FIELDS])
         real_probe = ppc.branch_target(game.probe_call.addr, game.probe_call.expect)
         poke("tp_call_probe", ppc.bl(syms["tp_call_probe"], real_probe))
         if game.family == "A":

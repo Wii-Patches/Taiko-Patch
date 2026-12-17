@@ -1,4 +1,5 @@
 """Input handling: bare DOL, extracted game folder, or a disc image (ISO/WBFS/...), the latter via Wiimms ISO Tool."""
+
 import os
 import shutil
 import sys
@@ -12,10 +13,21 @@ IMAGE_EXTS = {".iso", ".wbfs", ".wdf", ".wia", ".ciso", ".gcz", ".wdf1", ".wdf2"
 
 
 def find_wit():
-    bundled = [os.path.join(b, "wit") for b in (getattr(sys, "_MEIPASS", None),
-               os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else None) if b]
-    cand = bundled + [os.environ.get("WIT"), shutil.which("wit"), os.path.expanduser("~/.local/bin/wit"), "/usr/local/bin/wit",
-            "/opt/homebrew/bin/wit"]
+    bundled = [
+        os.path.join(b, "wit")
+        for b in (
+            getattr(sys, "_MEIPASS", None),
+            os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else None,
+        )
+        if b
+    ]
+    cand = bundled + [
+        os.environ.get("WIT"),
+        shutil.which("wit"),
+        os.path.expanduser("~/.local/bin/wit"),
+        "/usr/local/bin/wit",
+        "/opt/homebrew/bin/wit",
+    ]
     for c in cand:
         if c and os.path.exists(c):
             return c
@@ -57,8 +69,10 @@ def read_dol_for_info(path):
 def run_wit(*args):
     wit = find_wit()
     if not wit:
-        raise PatchError("Wiimms ISO Tool (wit) is needed to read/write disc images. Install it from https://wit.wiimm.de/ "
-                         "or patch the extracted main.dol instead.")
+        raise PatchError(
+            "Wiimms ISO Tool (wit) is needed to read/write disc images. Install it from https://wit.wiimm.de/ "
+            "or patch the extracted main.dol instead."
+        )
     r = subprocess.run([wit, *args], capture_output=True, text=True)
     if r.returncode != 0:
         raise PatchError(f"wit {' '.join(args[:2])} failed ({r.returncode}):\n{(r.stderr or r.stdout)[-800:]}")
@@ -76,14 +90,17 @@ def patch_any(src, dst=None, *, game_key=None, log=print, **opts):
         if g is None:
             try:
                 from .dol import Dol
+
                 if Dol(dol_bytes).v2o(0x80003200) is not None:
                     raise PatchError("this game already looks patched (restore the .bak / .orig to patch it again)")
             except PatchError:
                 raise
             except Exception:
                 pass
-            raise PatchError("this main.dol is not one of the five known Taiko no Tatsujin Wii versions "
-                             "(use --game to force a profile, at your own risk)")
+            raise PatchError(
+                "this main.dol is not one of the five known Taiko no Tatsujin Wii versions "
+                "(use --game to force a profile, at your own risk)"
+            )
         log(f"game: {g.title} [{g.id6}]")
         return g
 
