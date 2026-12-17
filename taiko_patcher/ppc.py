@@ -1,4 +1,5 @@
 """Tiny PowerPC encoders used for hook patching (branches only)."""
+
 import struct
 
 
@@ -30,5 +31,6 @@ def branch_target(src: int, word: int) -> int:
 
 def w32(v: int) -> bytes:
     return struct.pack(">I", v & 0xFFFFFFFF)
+
 
 NOP = 0x60000000

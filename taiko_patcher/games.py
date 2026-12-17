@@ -11,6 +11,7 @@ family "B" (games 2-5): all pad classes share CPadCommon::update(this, ch); one 
 Both families also wrap the per-channel `bl WPADProbe` in the per-frame poll (`probe_call`): that is
 where the GC port is polled and where a GC pad / DK Bongo is reported as a connected TaTaCon.
 """
+
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -62,8 +63,11 @@ TK = dict(tk_cl=0x40, tk_rl=0x20, tk_cr=0x10, tk_rr=0x08, core_start=0x10, core_
 
 GAMES = {
     "taiko1": Game(
-        key="taiko1", title="Taiko no Tatsujin Wii", id6="R2JJAF",
-        dol_sha1="e35331bd0820bd368bd067fbef6b01b2de94c98e", family="A",
+        key="taiko1",
+        title="Taiko no Tatsujin Wii",
+        id6="R2JJAF",
+        dol_sha1="e35331bd0820bd368bd067fbef6b01b2de94c98e",
+        family="A",
         probe_call=Site(0x80033EC0, 0x480EF93D),
         hold_tk=Site(0x800A4FBC, SLWI_R11_R3_2),
         hold_core=Site(0x800C7520, SLWI_R11_R3_2),
@@ -75,32 +79,52 @@ GAMES = {
         ],
     ),
     "taiko2": Game(
-        key="taiko2", title="Taiko no Tatsujin Wii: Chou Goukaban", id6="S5KJAF", family="B",
+        key="taiko2",
+        title="Taiko no Tatsujin Wii: Chou Goukaban",
+        id6="S5KJAF",
+        family="B",
         dol_sha1="56abfbb76f0ff3ecdb03cbbe7390124a7a724ab5",
         probe_call=Site(0x80096228, 0x481839D9),
         update_hook=Site(0x80096804, CLRLWI_R30_R3_16),
-        obj_drum=0x804168B8, obj_core=0x8041684C, cfg=dict(TK),
+        obj_drum=0x804168B8,
+        obj_core=0x8041684C,
+        cfg=dict(TK),
     ),
     "taiko3": Game(
-        key="taiko3", title="Taiko no Tatsujin Wii: Dodoon to 2-daime!", id6="S2TJAF", family="B",
+        key="taiko3",
+        title="Taiko no Tatsujin Wii: Dodoon to 2-daime!",
+        id6="S2TJAF",
+        family="B",
         dol_sha1="b269a6fa55031c8d2f6e329491ea8b5231d3341b",
         probe_call=Site(0x8005FEF0, 0x4814BD0D),
         update_hook=Site(0x800604C8, CLRLWI_R30_R3_16),
-        obj_drum=0x803E54D8, obj_core=0x803E546C, cfg=dict(TK),
+        obj_drum=0x803E54D8,
+        obj_core=0x803E546C,
+        cfg=dict(TK),
     ),
     "taiko4": Game(
-        key="taiko4", title="Taiko no Tatsujin Wii: Ketteiban", id6="STJJAF", family="B",
+        key="taiko4",
+        title="Taiko no Tatsujin Wii: Ketteiban",
+        id6="STJJAF",
+        family="B",
         dol_sha1="640c0ad7123f7c5e72001352a24944fa6976fe41",
         probe_call=Site(0x8007C834, 0x4815ABED),
         update_hook=Site(0x8007CE10, CLRLWI_R30_R3_16),
-        obj_drum=0x803D8DF8, obj_core=0x803D8D8C, cfg=dict(TK),
+        obj_drum=0x803D8DF8,
+        obj_core=0x803D8D8C,
+        cfg=dict(TK),
     ),
     "taiko5": Game(
-        key="taiko5", title="Taiko no Tatsujin Wii: Minna de Party 3-daime!", id6="S3TJAF", family="B",
+        key="taiko5",
+        title="Taiko no Tatsujin Wii: Minna de Party 3-daime!",
+        id6="S3TJAF",
+        family="B",
         dol_sha1="bffc50c1f25bf187b9e18fb4f2769169bd75de7a",
         probe_call=Site(0x8006DE98, 0x48138169),
         update_hook=Site(0x8006E474, CLRLWI_R30_R3_16),
-        obj_drum=0x803813D8, obj_core=0x8038136C, cfg=dict(TK),
+        obj_drum=0x803813D8,
+        obj_core=0x8038136C,
+        cfg=dict(TK),
     ),
 }
 

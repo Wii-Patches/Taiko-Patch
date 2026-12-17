@@ -20,32 +20,35 @@ typedef uint16_t u16;
 typedef uint8_t u8;
 
 #define SI_BASE 0xCD006400u
-static inline u32 si_rd(u32 off) { return *(volatile u32 *)(SI_BASE + off); }
+static inline u32 si_rd(u32 off)
+{
+    return *(volatile u32 *)(SI_BASE + off);
+}
 
 /* INBUFH layout of a polled GC pad (analog mode 3):
  *   31 ERRSTAT 30 ERRLATCH 28 START 27 Y 26 X 25 B 24 A | 23 =1 22 L 21 R 20 Z 19 UP 18 DOWN 17 RIGHT 16 LEFT
  *   15:8 stick X  7:0 stick Y ; INBUFL: 31:24 cstick X, 23:16 cstick Y, 15:8 trigger L, 7:0 trigger R */
-#define GC_ERRSTAT  0x80000000u
-#define GC_START    0x10000000u
-#define GC_Y        0x08000000u
-#define GC_X        0x04000000u
-#define GC_B        0x02000000u
-#define GC_A        0x01000000u
-#define GC_ORIGIN   0x00800000u
-#define GC_L        0x00400000u
-#define GC_R        0x00200000u
-#define GC_Z        0x00100000u
-#define GC_UP       0x00080000u
-#define GC_DOWN     0x00040000u
-#define GC_RIGHT    0x00020000u
-#define GC_LEFT     0x00010000u
+#define GC_ERRSTAT 0x80000000u
+#define GC_START   0x10000000u
+#define GC_Y       0x08000000u
+#define GC_X       0x04000000u
+#define GC_B       0x02000000u
+#define GC_A       0x01000000u
+#define GC_ORIGIN  0x00800000u
+#define GC_L       0x00400000u
+#define GC_R       0x00200000u
+#define GC_Z       0x00100000u
+#define GC_UP      0x00080000u
+#define GC_DOWN    0x00040000u
+#define GC_RIGHT   0x00020000u
+#define GC_LEFT    0x00010000u
 
-#define TP_MAGIC 0x544B5054u /* 'TKPT' */
+#define TP_MAGIC   0x544B5054u /* 'TKPT' */
 
 /* flags */
-#define TPF_STICK   0x1u /* left stick acts as D-pad            */
-#define TPF_CLAP    0x2u /* DK Bongo clap = extra ka (opt-in)    */
-#define TPF_CSTICK  0x4u /* C-stick: left=ka-L right=ka-R, up/down = don L/R */
+#define TPF_STICK  0x1u /* left stick acts as D-pad            */
+#define TPF_CLAP   0x2u /* DK Bongo clap = extra ka (opt-in)    */
+#define TPF_CSTICK 0x4u /* C-stick: left=ka-L right=ka-R, up/down = don L/R */
 
 struct tp_cfg {
     u32 magic;
@@ -67,10 +70,10 @@ struct tp_state {
     u32 tk_prev[4];
     u32 core_cur[4];
     u32 core_prev[4];
-    u8 present[4]; /* 1 = a GC pad / bongo answered on this port */
-    u8 kind[4];    /* 0 none, 1 pad, 2 bongo                     */
-    u8 clap[4];    /* clap currently above threshold              */
-    u8 side[4];    /* next ka side for claps                      */
+    u8 present[4];  /* 1 = a GC pad / bongo answered on this port */
+    u8 kind[4];     /* 0 none, 1 pad, 2 bongo                     */
+    u8 clap[4];     /* clap currently above threshold              */
+    u8 side[4];     /* next ka side for claps                      */
     u32 dbg_sipoll; /* debug mirrors (read through a debugger)    */
     u32 dbg_h[4];
     u32 dbg_l[4];
@@ -88,8 +91,7 @@ void tp_poll_ch(u32 ch)
 {
     const struct tp_cfg *c = &tp_cfg;
     struct tp_state *s = &tp_state;
-    if (ch >= 4)
-        return;
+    if (ch >= 4) return;
 
     u32 tk = 0, core = 0, present = 0, kind = 0;
     u32 sipoll = si_rd(0x30);
@@ -113,18 +115,13 @@ void tp_poll_ch(u32 ch)
                 u32 now = (h & (GC_B | GC_Y)) ? 1u : 0u;
                 u32 edge = now & ~(u32)s->bprev[ch];
                 s->bprev[ch] = (u8)now;
-                if (edge)
-                    s->bside[ch] ^= 1;
-                if (now)
-                    tk |= s->bside[ch] ? c->tk_cr : c->tk_cl;
-                if (h & GC_X)
-                    tk |= c->tk_rl;
-                if (h & GC_A)
-                    tk |= c->tk_rr;
+                if (edge) s->bside[ch] ^= 1;
+                if (now) tk |= s->bside[ch] ? c->tk_cr : c->tk_cl;
+                if (h & GC_X) tk |= c->tk_rl;
+                if (h & GC_A) tk |= c->tk_rr;
                 if (c->flags & TPF_CLAP) {
                     u32 amp = l & 0xFF, a2 = (l >> 8) & 0xFF;
-                    if (a2 > amp)
-                        amp = a2;
+                    if (a2 > amp) amp = a2;
                     if (amp >= c->clap_thresh) {
                         if (!s->clap[ch]) {
                             s->clap[ch] = 1;
@@ -136,49 +133,33 @@ void tp_poll_ch(u32 ch)
                     }
                 }
             } else {
-                if (h & (GC_B | GC_Y))
-                    tk |= c->tk_cl;
-                if (h & (GC_A | GC_X))
-                    tk |= c->tk_cr;
-                if (h & (GC_L | GC_LEFT))
-                    tk |= c->tk_rl;
-                if (h & (GC_R | GC_RIGHT))
-                    tk |= c->tk_rr;
-                if (h & GC_DOWN)
-                    tk |= c->tk_cl;
-                if (h & GC_UP)
-                    tk |= c->tk_cr;
+                if (h & (GC_B | GC_Y)) tk |= c->tk_cl;
+                if (h & (GC_A | GC_X)) tk |= c->tk_cr;
+                if (h & (GC_L | GC_LEFT)) tk |= c->tk_rl;
+                if (h & (GC_R | GC_RIGHT)) tk |= c->tk_rr;
+                if (h & GC_DOWN) tk |= c->tk_cl;
+                if (h & GC_UP) tk |= c->tk_cr;
                 if (c->flags & TPF_STICK) {
                     int sx = (int)((h >> 8) & 0xFF) - 128;
                     int sy = (int)(h & 0xFF) - 128;
                     int t = (int)c->stick_thresh;
-                    if (sx <= -t)
-                        tk |= c->tk_rl;
-                    if (sx >= t)
-                        tk |= c->tk_rr;
-                    if (sy <= -t)
-                        tk |= c->tk_cl;
-                    if (sy >= t)
-                        tk |= c->tk_cr;
+                    if (sx <= -t) tk |= c->tk_rl;
+                    if (sx >= t) tk |= c->tk_rr;
+                    if (sy <= -t) tk |= c->tk_cl;
+                    if (sy >= t) tk |= c->tk_cr;
                 }
                 if (c->flags & TPF_CSTICK) {
                     int cx = (int)((l >> 24) & 0xFF) - 128;
                     int cy = (int)((l >> 16) & 0xFF) - 128;
                     int t = (int)c->stick_thresh;
-                    if (cx <= -t)
-                        tk |= c->tk_rl;
-                    if (cx >= t)
-                        tk |= c->tk_rr;
-                    if (cy <= -t)
-                        tk |= c->tk_cl;
-                    if (cy >= t)
-                        tk |= c->tk_cr;
+                    if (cx <= -t) tk |= c->tk_rl;
+                    if (cx >= t) tk |= c->tk_rr;
+                    if (cy <= -t) tk |= c->tk_cl;
+                    if (cy >= t) tk |= c->tk_cr;
                 }
-                if (h & GC_Z)
-                    core |= c->core_cancel;
+                if (h & GC_Z) core |= c->core_cancel;
             }
-            if (h & GC_START)
-                core |= c->core_start;
+            if (h & GC_START) core |= c->core_start;
         }
     }
     s->tk_cur[ch] = tk;
@@ -192,27 +173,27 @@ void tp_poll_ch(u32 ch)
  * with `b` and leave with `b`. Live-in: r3 = channel, r6 = sample count, r7 = freshly OR-ed
  * hold word (or the previous hold if there were no samples). Clobbers r5, r8-r11 (dead there).
  */
-#define HOLD_HOOK(name, cur, prev, exitlabel)                                                     \
-    ".global " name "\n" name ":\n"                                                               \
-    "  lis    5, tp_state+" cur "@ha\n"                                                           \
-    "  slwi   11, 3, 2\n"                                                                         \
-    "  addi   5, 5, tp_state+" cur "@l\n"                                                         \
-    "  lwzx   10, 5, 11\n"                                                                        \
-    "  lis    8, tp_state+" prev "@ha\n"                                                          \
-    "  addi   8, 8, tp_state+" prev "@l\n"                                                        \
-    "  lwzx   9, 8, 11\n"                                                                         \
-    "  cmpwi  6, 0\n"                                                                             \
-    "  bne    1f\n"                                                                               \
-    "  andc   7, 7, 9\n"                                                                          \
-    "1:\n"                                                                                        \
-    "  or     7, 7, 10\n"                                                                         \
-    "  stwx   10, 8, 11\n"                                                                        \
-    ".global " exitlabel "\n" exitlabel ":\n"                                                     \
+#define HOLD_HOOK(name, cur, prev, exitlabel)                                                                          \
+    ".global " name "\n" name ":\n"                                                                                    \
+    "  lis    5, tp_state+" cur "@ha\n"                                                                                \
+    "  slwi   11, 3, 2\n"                                                                                              \
+    "  addi   5, 5, tp_state+" cur "@l\n"                                                                              \
+    "  lwzx   10, 5, 11\n"                                                                                             \
+    "  lis    8, tp_state+" prev "@ha\n"                                                                               \
+    "  addi   8, 8, tp_state+" prev "@l\n"                                                                             \
+    "  lwzx   9, 8, 11\n"                                                                                              \
+    "  cmpwi  6, 0\n"                                                                                                  \
+    "  bne    1f\n"                                                                                                    \
+    "  andc   7, 7, 9\n"                                                                                               \
+    "1:\n"                                                                                                             \
+    "  or     7, 7, 10\n"                                                                                              \
+    "  stwx   10, 8, 11\n"                                                                                             \
+    ".global " exitlabel "\n" exitlabel ":\n"                                                                          \
     "  nop\n"
 
 __asm__(".section .text.stubs,\"ax\"\n"
         ".align 2\n" HOLD_HOOK("tp_hold_hook_tk", "0", "16", "tp_exit_hold_tk")
-        HOLD_HOOK("tp_hold_hook_core", "32", "48", "tp_exit_hold_core")
+            HOLD_HOOK("tp_hold_hook_core", "32", "48", "tp_exit_hold_core")
 
         /* Family B (games 2-5): replaces `clrlwi r30,r3,16` after the getRaw() virtual call inside
          * CPadCommon::update(this=r27, ch=r28). r3 = raw hold; result must be in r30.
@@ -237,9 +218,9 @@ __asm__(".section .text.stubs,\"ax\"\n"
         "  addi   6, 6, tp_state+32@l\n"
         "2:\n"
         "  slwi   7, 28, 2\n"
-        "  lwzx   8, 6, 7\n"  /* cur  */
+        "  lwzx   8, 6, 7\n" /* cur  */
         "  addi   6, 6, 16\n"
-        "  lwzx   9, 6, 7\n"  /* prev */
+        "  lwzx   9, 6, 7\n" /* prev */
         "  andc   30, 30, 9\n"
         "  or     30, 30, 8\n"
         "  stwx   8, 6, 7\n"
