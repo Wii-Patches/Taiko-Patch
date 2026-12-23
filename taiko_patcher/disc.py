@@ -6,7 +6,7 @@ import sys
 import subprocess
 import tempfile
 
-from . import games
+from . import games, preflight
 from .patcher import PatchError, identify, patch_dol
 
 IMAGE_EXTS = {".iso", ".wbfs", ".wdf", ".wia", ".ciso", ".gcz", ".wdf1", ".wdf2"}
@@ -79,8 +79,16 @@ def run_wit(*args):
     return r.stdout
 
 
+def _preflight(check, *args, **kwargs):
+    try:
+        check(*args, **kwargs)
+    except RuntimeError as e:
+        raise PatchError(str(e)) from e
+
+
 def patch_any(src, dst=None, *, game_key=None, log=print, **opts):
     """Patch SRC (dol / tree / image). Returns the output path."""
+    _preflight(preflight.check_type, src)
     kind = kind_of(src)
     if kind == "unknown":
         raise PatchError(f"{src}: not a DOL, an extracted game folder or a supported disc image")
@@ -133,6 +141,7 @@ def patch_any(src, dst=None, *, game_key=None, log=print, **opts):
     work = tempfile.mkdtemp(prefix="taiko-patcher-", dir=os.path.dirname(os.path.abspath(dst)))
     try:
         tree = os.path.join(work, "tree")
+        _preflight(preflight.check_space, src, work, out=dst, staged=False)
         log("extracting disc image (this takes a minute)...")
         run_wit("extract", src, tree, "--overwrite")
         dol_path = _find_dol_in_tree(tree)
@@ -141,6 +150,7 @@ def patch_any(src, dst=None, *, game_key=None, log=print, **opts):
         data = open(dol_path, "rb").read()
         out = patch_dol(pick(data), data, **opts)
         open(dol_path, "wb").write(out)
+        _preflight(preflight.check_space, src, work, tree, out=dst, staged=False)
         log("rebuilding disc image...")
         fmt = "--iso" if dst.lower().endswith(".iso") else "--wbfs"
         run_wit("copy", tree, "--dest", dst, fmt, "--overwrite")
