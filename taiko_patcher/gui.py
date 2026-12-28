@@ -17,7 +17,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     __package__ = "taiko_patcher"
 
-from taiko_patcher import __version__
+from taiko_patcher import __version__, preflight
 from taiko_patcher.disc import find_wit, kind_of, patch_any
 from taiko_patcher.patcher import FLAG_CLAP, FLAG_CSTICK, FLAG_STICK, PatchError
 
@@ -58,9 +58,14 @@ def run_patch(path, log, done, gc=True, classic=True, stick=True, clap=True):
             staged = os.path.join(
                 os.path.dirname(os.path.abspath(path)), ".taiko-patcher-staged" + os.path.splitext(path)[1]
             )
+            backup = path + ".bak"
             try:
+                # once the work files are gone, the new disc and the backup have to fit side by side
+                preflight.check_type(path)
+                folder = os.path.dirname(staged)
+                keep = 0 if os.path.exists(backup) else preflight.file_size(path)
+                preflight.require((folder, preflight.rebuilt_size(path)), (folder, keep))
                 patch_any(path, staged, gc=gc, classic=classic, flags=flags, log=log)
-                backup = path + ".bak"
                 if os.path.exists(backup):
                     log("backup already exists, keeping it: %s" % os.path.basename(backup))
                 else:
@@ -180,6 +185,11 @@ class App(BASE):
 
     def start(self, path):
         if self.busy:
+            return
+        try:
+            preflight.check_type(path)
+        except RuntimeError as e:
+            messagebox.showerror("Unsupported", str(e))
             return
         if kind_of(path) == "unknown":
             messagebox.showerror("Unsupported", "%s is not a disc image, main.dol or extracted game folder." % path)
