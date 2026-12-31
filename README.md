@@ -89,7 +89,7 @@ detect the pad and present it as a TaTaCon. The shared hook used by games 2-5 is
 games but has not been exercised with input yet. Nothing was tested on real hardware or with real DK Bongos.
 Details in `docs/TESTING.md`. Nunchuk gameplay support is not implemented (no game uses the Nunchuk for hits).
 
-Copyright (c) 2026 quatric
+Copyright (c) 2026-2027 quatric
 
 
 ---
